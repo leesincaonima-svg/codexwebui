@@ -2232,3 +2232,28 @@ Toggle "Free mode" in settings to use free OpenRouter models without an OpenAI A
 
 #### Rollback/Cleanup
 - Run `codexui login` to restore Codex authentication if needed.
+
+## 中文界面与固定密码验证
+
+### 前置条件
+- 服务已部署在本机并由 `codexweb.service` 启动。
+- Nginx 已把 `/codexweb/` 反向代理到本地服务。
+- 固定登录密码为 `caonima123`。
+
+### 测试步骤
+1. 打开 `http://<你的域名或IP>:18080/codexweb/`。
+2. 确认未登录时显示中文登录页，标题为“Codex 网页版”。
+3. 输入密码 `caonima123` 登录。
+4. 登录后检查侧栏、设置、线程区等主要界面文字是否显示为中文。
+5. 打开技能页、审查页、文件浏览/编辑页，确认主要按钮与说明文字为中文。
+6. 刷新页面并再次访问，确认仍可用固定密码登录。
+
+### 预期结果
+- 登录页为中文。
+- 使用 `caonima123` 可以成功登录。
+- `/codexweb/` 下主要 UI 文案显示为中文。
+- 本地文件浏览/编辑页面标题、按钮、状态提示为中文。
+
+### 回滚/清理
+- 如需恢复随机密码，修改 `/etc/codexweb.env` 中的 `CODEXWEB_PASSWORD` 后重启服务。
+- 如需恢复英文界面，可回退本次源码修改并重新构建部署。

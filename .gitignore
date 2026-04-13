@@ -9,6 +9,7 @@ package-lock.json
 pnpm-lock.yaml
 .codex/
 .env.local
+.generated_password
 
 package.json
 DYNAMIC_INSTRUCTIONS.md

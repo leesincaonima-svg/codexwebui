@@ -1,33 +1,33 @@
 {
-  "name": "Codex Web",
-  "short_name": "Codex Web",
-  "description": "A lightweight web interface for Codex that can be installed like an app in Chrome.",
-  "start_url": "/",
-  "scope": "/",
+  "name": "Codex 网页版",
+  "short_name": "Codex网页版",
+  "description": "适用于 Codex 的轻量网页界面，可像应用一样安装使用。",
+  "start_url": "/codexweb/",
+  "scope": "/codexweb/",
   "display": "standalone",
   "background_color": "#020617",
   "theme_color": "#020617",
   "icons": [
     {
-      "src": "/icons/pwa-192x192.png",
+      "src": "/codexweb/icons/pwa-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/pwa-512x512.png",
+      "src": "/codexweb/icons/pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/apple-touch-icon.png",
+      "src": "/codexweb/icons/apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/maskable-512x512.png",
+      "src": "/codexweb/icons/maskable-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

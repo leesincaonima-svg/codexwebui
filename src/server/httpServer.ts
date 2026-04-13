@@ -38,13 +38,13 @@ function renderFrontendMissingHtml(message: string, details?: string[]): string 
   const lines = details && details.length > 0 ? `<pre>${details.join('\n')}</pre>` : ''
   return [
     '<!doctype html>',
-    '<html lang="en">',
-    '<head><meta charset="utf-8"><title>Codex Web UI Error</title></head>',
+    '<html lang="zh-CN">',
+    '<head><meta charset="utf-8"><title>Codex 网页界面错误</title></head>',
     '<body>',
     `<h1>${message}</h1>`,
     lines,
-    '<p>Redirecting to chat in 3 seconds...</p>',
-    '<p><a href="/">Back to chat</a></p>',
+    '<p>3 秒后返回聊天...</p>',
+    '<p><a href="/">返回聊天</a></p>',
     '<script>',
     'setTimeout(() => { window.location.assign("/") }, 3000)',
     '</script>',
@@ -90,13 +90,13 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
     const rawPath = typeof req.query.path === 'string' ? req.query.path : ''
     const localPath = normalizeLocalImagePath(rawPath)
     if (!localPath || !isAbsolute(localPath)) {
-      res.status(400).json({ error: 'Expected absolute local file path.' })
+      res.status(400).json({ error: '需要绝对本地文件路径。' })
       return
     }
 
     const contentType = IMAGE_CONTENT_TYPES[extname(localPath).toLowerCase()]
     if (!contentType) {
-      res.status(415).json({ error: 'Unsupported image type.' })
+      res.status(415).json({ error: '不支持的图片类型。' })
       return
     }
 
@@ -104,7 +104,7 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
     res.setHeader('Cache-Control', 'private, max-age=300')
     res.sendFile(localPath, { dotfiles: 'allow' }, (error) => {
       if (!error) return
-      if (!res.headersSent) res.status(404).json({ error: 'Image file not found.' })
+      if (!res.headersSent) res.status(404).json({ error: '图片文件不存在。' })
     })
   })
 
@@ -113,7 +113,7 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
     const rawPath = typeof req.query.path === 'string' ? req.query.path : ''
     const localPath = normalizeLocalPath(rawPath)
     if (!localPath || !isAbsolute(localPath)) {
-      res.status(400).json({ error: 'Expected absolute local file path.' })
+      res.status(400).json({ error: '需要绝对本地文件路径。' })
       return
     }
 
@@ -121,7 +121,7 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
     res.setHeader('Content-Disposition', 'inline')
     res.sendFile(localPath, { dotfiles: 'allow' }, (error) => {
       if (!error) return
-      if (!res.headersSent) res.status(404).json({ error: 'File not found.' })
+      if (!res.headersSent) res.status(404).json({ error: '文件不存在。' })
     })
   })
 
@@ -132,20 +132,20 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
       && ['1', 'true', 'yes', 'on'].includes(req.query.showHidden.toLowerCase())
     const localPath = normalizeLocalPath(rawPath)
     if (!localPath || !isAbsolute(localPath)) {
-      res.status(400).json({ error: 'Expected absolute local directory path.' })
+      res.status(400).json({ error: '需要绝对本地目录路径。' })
       return
     }
 
     try {
       const fileStat = await stat(localPath)
       if (!fileStat.isDirectory()) {
-        res.status(400).json({ error: 'Expected directory path.' })
+        res.status(400).json({ error: '需要目录路径。' })
         return
       }
       const data = await getLocalDirectoryListing(localPath, { showHidden })
       res.status(200).json({ data })
     } catch {
-      res.status(404).json({ error: 'Directory not found.' })
+      res.status(404).json({ error: '目录不存在。' })
     }
   })
 
@@ -155,7 +155,7 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
     const localPath = decodeBrowsePath(`/${rawPath}`)
     const newProjectName = typeof req.query.newProjectName === 'string' ? req.query.newProjectName : ''
     if (!localPath || !isAbsolute(localPath)) {
-      res.status(400).json({ error: 'Expected absolute local file path.' })
+      res.status(400).json({ error: '需要绝对本地文件路径。' })
       return
     }
 
@@ -170,10 +170,10 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
 
       res.sendFile(localPath, { dotfiles: 'allow' }, (error) => {
         if (!error) return
-        if (!res.headersSent) res.status(404).json({ error: 'File not found.' })
+        if (!res.headersSent) res.status(404).json({ error: '文件不存在。' })
       })
     } catch {
-      res.status(404).json({ error: 'File not found.' })
+      res.status(404).json({ error: '文件不存在。' })
     }
   })
 
@@ -182,19 +182,19 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
     const rawPath = readWildcardPathParam(req.params.path)
     const localPath = decodeBrowsePath(`/${rawPath}`)
     if (!localPath || !isAbsolute(localPath)) {
-      res.status(400).json({ error: 'Expected absolute local file path.' })
+      res.status(400).json({ error: '需要绝对本地文件路径。' })
       return
     }
     try {
       const fileStat = await stat(localPath)
       if (!fileStat.isFile()) {
-        res.status(400).json({ error: 'Expected file path.' })
+        res.status(400).json({ error: '需要文件路径。' })
         return
       }
       const html = await createTextEditorHtml(localPath)
       res.status(200).type('text/html; charset=utf-8').send(html)
     } catch {
-      res.status(404).json({ error: 'File not found.' })
+      res.status(404).json({ error: '文件不存在。' })
     }
   })
 
@@ -202,11 +202,11 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
     const rawPath = readWildcardPathParam(req.params.path)
     const localPath = decodeBrowsePath(`/${rawPath}`)
     if (!localPath || !isAbsolute(localPath)) {
-      res.status(400).json({ error: 'Expected absolute local file path.' })
+      res.status(400).json({ error: '需要绝对本地文件路径。' })
       return
     }
     if (!(await isTextEditableFile(localPath))) {
-      res.status(415).json({ error: 'Only text-like files are editable.' })
+      res.status(415).json({ error: '仅支持编辑文本类文件。' })
       return
     }
     const body = typeof req.body === 'string' ? req.body : ''
@@ -214,7 +214,7 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
       await writeFile(localPath, body, 'utf8')
       res.status(200).json({ ok: true })
     } catch {
-      res.status(404).json({ error: 'File not found.' })
+      res.status(404).json({ error: '文件不存在。' })
     }
   })
 
@@ -232,10 +232,10 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
         .status(503)
         .type('text/html; charset=utf-8')
         .send(
-          renderFrontendMissingHtml('Codex web UI assets are missing.', [
+          renderFrontendMissingHtml('缺少 Codex 网页界面静态资源。', [
             `Expected: ${spaEntryFile}`,
-            'If running from source, build frontend assets with: pnpm run build:frontend',
-            'If running with npx, clear the npx cache and reinstall codexapp.',
+            '如果从源码运行，请执行：pnpm run build:frontend 构建前端资源',
+            '如果通过 npx 运行，请清理 npx 缓存并重新安装 codexapp。',
           ]),
         )
       return
@@ -244,7 +244,7 @@ export function createServer(options: ServerOptions = {}): ServerInstance {
     res.sendFile(spaEntryFile, (error) => {
       if (!error) return
       if (!res.headersSent) {
-        res.status(404).type('text/html; charset=utf-8').send(renderFrontendMissingHtml('Frontend entry file not found.'))
+        res.status(404).type('text/html; charset=utf-8').send(renderFrontendMissingHtml('未找到前端入口文件。'))
       }
     })
   })

@@ -182,26 +182,26 @@ function projectCreationTargetPath(parentPath: string, newProjectName: string): 
 
 function projectCreationButtonLabel(newProjectName: string): string {
   const normalizedName = normalizeNewProjectName(newProjectName)
-  return normalizedName ? `Create ${normalizedName} here` : ''
+  return normalizedName ? `在此创建 ${normalizedName}` : ''
 }
 
 function projectCreationStatusText(newProjectName: string): string {
   const normalizedName = normalizeNewProjectName(newProjectName)
-  return normalizedName ? `Creating ${normalizedName} in Codex...` : 'Creating project in Codex...'
+  return normalizedName ? `正在 Codex 中创建 ${normalizedName}...` : '正在 Codex 中创建项目...'
 }
 
 function openFolderStatusText(newProjectName: string): string {
   const normalizedName = normalizeNewProjectName(newProjectName)
   return normalizedName
-    ? `Opening folder in Codex without creating ${normalizedName}...`
-    : 'Opening folder in Codex...'
+    ? `正在 Codex 中打开文件夹（不创建 ${normalizedName}）...`
+    : '正在 Codex 中打开文件夹...'
 }
 
 function failureStatusText(newProjectName: string): string {
   const normalizedName = normalizeNewProjectName(newProjectName)
   return normalizedName
-    ? `Failed to open folder or create ${normalizedName}.`
-    : 'Failed to open folder.'
+    ? `无法打开文件夹或创建 ${normalizedName}。`
+    : '无法打开文件夹。'
 }
 
 function actionButtonsHtml(localPath: string, newProjectName: string): string {
@@ -210,7 +210,7 @@ function actionButtonsHtml(localPath: string, newProjectName: string): string {
   const createButton = createTargetPath
     ? `<button class="header-open-btn create-project-btn" type="button" aria-label="${escapeHtml(projectCreationButtonLabel(normalizedName))}" title="${escapeHtml(projectCreationButtonLabel(normalizedName))}" data-path="${escapeHtml(createTargetPath)}" data-label="${escapeHtml(normalizedName)}" data-status="${escapeHtml(projectCreationStatusText(normalizedName))}" data-error="${escapeHtml(failureStatusText(normalizedName))}">${escapeHtml(projectCreationButtonLabel(normalizedName))}</button>`
     : ''
-  const openButton = `<button class="header-open-btn open-folder-btn" type="button" aria-label="Open current folder in Codex" title="Open folder in Codex" data-path="${escapeHtml(localPath)}" data-label="" data-status="${escapeHtml(openFolderStatusText(normalizedName))}" data-error="${escapeHtml(failureStatusText(normalizedName))}">Open folder in Codex</button>`
+  const openButton = `<button class="header-open-btn open-folder-btn" type="button" aria-label="在 Codex 中打开当前文件夹" title="在 Codex 中打开文件夹" data-path="${escapeHtml(localPath)}" data-label="" data-status="${escapeHtml(openFolderStatusText(normalizedName))}" data-error="${escapeHtml(failureStatusText(normalizedName))}">在 Codex 中打开文件夹</button>`
   return `${createButton}${openButton}`
 }
 
@@ -248,7 +248,7 @@ export async function createDirectoryListingHtml(localPath: string, options?: { 
     .map((item) => {
       const suffix = item.isDirectory ? '/' : ''
       const editAction = item.editable
-        ? ` <a class="icon-btn" aria-label="Edit ${escapeHtml(item.name)}" href="${escapeHtml(toEditHref(item.path, newProjectName))}" title="Edit">✏️</a>`
+        ? ` <a class="icon-btn" aria-label="编辑 ${escapeHtml(item.name)}" href="${escapeHtml(toEditHref(item.path, newProjectName))}" title="编辑">✏️</a>`
         : ''
       return `<li class="file-row"><a class="file-link" href="${escapeHtml(toBrowseHref(item.path, newProjectName))}">${escapeHtml(item.name)}${suffix}</a><span class="row-actions">${editAction}</span></li>`
     })
@@ -258,16 +258,16 @@ export async function createDirectoryListingHtml(localPath: string, options?: { 
     ? `<a class="header-parent-link" href="${escapeHtml(toBrowseHref(parentPath, newProjectName))}">..</a>`
     : ''
   const pickerSummary = newProjectName
-    ? `<p class="picker-summary">Browse to the parent folder where you want to create <strong>${escapeHtml(newProjectName)}</strong>, or open the current folder directly.</p>`
+    ? `<p class="picker-summary">浏览到你想创建 <strong>${escapeHtml(newProjectName)}</strong> 的上级文件夹，或者直接打开当前文件夹。</p>`
     : ''
   const actionButtons = actionButtonsHtml(localPath, newProjectName)
 
   return `<!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Index of ${escapeHtml(localPath)}</title>
+  <title>目录：${escapeHtml(localPath)}</title>
   <style>
     body { font-family: ui-monospace, Menlo, Monaco, monospace; margin: 16px; background: #0b1020; color: #dbe6ff; }
     a { color: #8cc2ff; text-decoration: none; }
@@ -307,7 +307,7 @@ export async function createDirectoryListingHtml(localPath: string, options?: { 
   </style>
 </head>
 <body>
-  <h1>Index of ${escapeHtml(localPath)}</h1>
+  <h1>目录：${escapeHtml(localPath)}</h1>
   ${pickerSummary}
   <div class="header-actions">
     ${parentLink}
@@ -325,8 +325,8 @@ export async function createDirectoryListingHtml(localPath: string, options?: { 
 
       const path = button.getAttribute('data-path') || '';
       const label = button.getAttribute('data-label') || '';
-      const statusText = button.getAttribute('data-status') || 'Opening folder in Codex...';
-      const errorText = button.getAttribute('data-error') || 'Failed to open folder.';
+      const statusText = button.getAttribute('data-status') || '正在 Codex 中打开文件夹...';
+      const errorText = button.getAttribute('data-error') || '无法打开文件夹。';
       if (!path) return;
       button.disabled = true;
       status.textContent = statusText;
@@ -345,7 +345,7 @@ export async function createDirectoryListingHtml(localPath: string, options?: { 
           button.disabled = false;
           return;
         }
-        status.textContent = 'Folder opened. Returning to Codex...';
+        status.textContent = '文件夹已打开，正在返回 Codex...';
         const nextUrl = '/?openProjectPath=' + encodeURIComponent(path) + '#/';
         window.location.assign(nextUrl);
       } catch {
@@ -364,11 +364,11 @@ export async function createTextEditorHtml(localPath: string): Promise<string> {
   const language = languageForPath(localPath)
   const safeContentLiteral = escapeForInlineScriptString(content)
   return `<!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Edit ${escapeHtml(localPath)}</title>
+  <title>编辑 ${escapeHtml(localPath)}</title>
   <style>
     html, body { width: 100%; height: 100%; margin: 0; }
     body { font-family: ui-monospace, Menlo, Monaco, monospace; background: #0b1020; color: #dbe6ff; display: flex; flex-direction: column; overflow: hidden; }
@@ -388,8 +388,8 @@ export async function createTextEditorHtml(localPath: string): Promise<string> {
 <body>
   <div class="toolbar">
     <div class="row">
-      <a href="${escapeHtml(toBrowseHref(parentPath))}">Back</a>
-      <button id="saveBtn" type="button">Save</button>
+      <a href="${escapeHtml(toBrowseHref(parentPath))}">返回</a>
+      <button id="saveBtn" type="button">保存</button>
       <span id="status"></span>
     </div>
     <div class="meta">${escapeHtml(localPath)} · ${escapeHtml(language)}</div>
@@ -414,13 +414,13 @@ export async function createTextEditorHtml(localPath: string): Promise<string> {
     editor.resize();
 
     saveBtn.addEventListener('click', async () => {
-      status.textContent = 'Saving...';
+      status.textContent = '保存中...';
       const response = await fetch(location.pathname, {
         method: 'PUT',
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         body: editor.getValue(),
       });
-      status.textContent = response.ok ? 'Saved' : 'Save failed';
+      status.textContent = response.ok ? '已保存' : '保存失败';
     });
   </script>
 </body>
