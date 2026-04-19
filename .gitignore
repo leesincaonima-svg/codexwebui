@@ -8,8 +8,12 @@ output/
 package-lock.json
 pnpm-lock.yaml
 .codex/
+.claude/
 .env.local
 .generated_password
+.codexapp-stdout.log
+.codexapp-stderr.log
+.codexwebui.pid
 
 package.json
 DYNAMIC_INSTRUCTIONS.md

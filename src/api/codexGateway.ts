@@ -116,6 +116,32 @@ export type ThreadSearchResult = {
   indexedThreadCount: number
 }
 
+function reloadForExpiredSession(): void {
+  if (typeof window === 'undefined') return
+  window.location.reload()
+}
+
+function handleUnauthorizedResponse(response: Response, payload: unknown, rawText: string): void {
+  const record = asRecord(payload)
+  const authCode = typeof record?.code === 'string' ? record.code : ''
+  const authError = typeof record?.error === 'string' ? record.error : ''
+  const authMessage = typeof record?.message === 'string' ? record.message : ''
+  const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
+  const trimmed = rawText.trimStart().toLowerCase()
+  const looksLikeHtml = contentType.includes('text/html')
+    || trimmed.startsWith('<!doctype html')
+    || trimmed.startsWith('<html')
+  const isAuthRequired = response.status === 401 && (
+    authCode === 'auth_required'
+    || authError.toLowerCase().includes('auth')
+    || authMessage.toLowerCase().includes('auth')
+  )
+
+  if (isAuthRequired || looksLikeHtml) {
+    reloadForExpiredSession()
+  }
+}
+
 export type TelegramStatus = {
   configured: boolean
   active: boolean
@@ -149,6 +175,14 @@ export type GithubTipsScope =
   | 'trending-daily'
   | 'trending-weekly'
   | 'trending-monthly'
+
+export type BackendReloadResult = {
+  ok: boolean
+  providerMode: 'codex' | 'openrouter' | 'custom'
+  overrideActive: boolean
+  activeModelProvider: string | null
+  customBaseUrl: string | null
+}
 
 export type LocalDirectoryEntry = {
   name: string
@@ -876,6 +910,29 @@ export async function refreshAccountsFromAuth(): Promise<AccountsListResult> {
   }
   const envelope = asRecord(payload)
   return normalizeAccountsListResult(envelope?.data)
+}
+
+export async function reloadBackendConfig(): Promise<BackendReloadResult> {
+  const response = await fetch('/codex-api/backend/reload', {
+    method: 'POST',
+  })
+  const payload = await readJsonResponse(response)
+  if (!response.ok) {
+    throw new Error(getErrorMessageFromPayload(payload, 'Failed to reload backend config'))
+  }
+  const envelope = asRecord(payload)
+  const data = asRecord(envelope?.data)
+  const providerModeRaw = typeof data?.providerMode === 'string' ? data.providerMode : 'codex'
+  const providerMode = providerModeRaw === 'openrouter' || providerModeRaw === 'custom'
+    ? providerModeRaw
+    : 'codex'
+  return {
+    ok: Boolean(data?.ok),
+    providerMode,
+    overrideActive: Boolean(data?.overrideActive),
+    activeModelProvider: readString(data?.activeModelProvider),
+    customBaseUrl: readString(data?.customBaseUrl),
+  }
 }
 
 export async function switchAccount(accountId: string): Promise<UiAccountEntry> {
@@ -1648,10 +1705,16 @@ export async function listLocalDirectories(path: string, options?: { showHidden?
 
 async function readJsonResponse(response: Response): Promise<unknown> {
   const raw = await response.text()
-  if (!raw) return {}
+  if (!raw) {
+    handleUnauthorizedResponse(response, null, raw)
+    return {}
+  }
   try {
-    return JSON.parse(raw) as unknown
+    const payload = JSON.parse(raw) as unknown
+    handleUnauthorizedResponse(response, payload, raw)
+    return payload
   } catch {
+    handleUnauthorizedResponse(response, null, raw)
     throw new Error(`Expected JSON response from ${response.url || 'request'}`)
   }
 }
@@ -2026,9 +2089,7 @@ export async function getGithubProjectsForScope(
 }
 
 function getErrorMessageFromPayload(payload: unknown, fallback: string): string {
-  const record = payload && typeof payload === 'object' && !Array.isArray(payload)
-    ? (payload as Record<string, unknown>)
-    : {}
+  const record = asRecord(payload) ?? {}
   const message = record.message
   if (typeof message === 'string' && message.trim().length > 0) {
     return message

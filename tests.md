@@ -2257,3 +2257,48 @@ Toggle "Free mode" in settings to use free OpenRouter models without an OpenAI A
 ### 回滚/清理
 - 如需恢复随机密码，修改 `/etc/codexweb.env` 中的 `CODEXWEB_PASSWORD` 后重启服务。
 - 如需恢复英文界面，可回退本次源码修改并重新构建部署。
+
+## Feature: Backend config reload button
+
+#### Prerequisites
+- App is running from this repository.
+- `~/.codex/config.toml` exists and can be edited on the host.
+- Browser is already logged into the web UI.
+
+#### Steps
+1. Open Settings in the sidebar.
+2. Edit `~/.codex/config.toml` on disk and change a backend-related value such as provider or model.
+3. Return to the web UI and click `Reload backend config`.
+4. Wait for the success message in Settings.
+5. Open model/account related UI again and confirm the backend-backed state was refreshed without manually restarting the app.
+
+#### Expected Results
+- Clicking `Reload backend config` calls the backend reload action successfully.
+- A success message is shown after reload completes.
+- Backend-backed UI state refreshes without requiring a full manual app restart.
+
+#### Rollback/Cleanup
+- Restore the original values in `~/.codex/config.toml` if you changed them only for testing.
+
+## Feature: Windows start-codexwebui.bat and stop-codexwebui.bat
+
+#### Prerequisites
+- Node dependencies are installed.
+- `dist-cli/index.js` exists, or run the normal build flow first.
+- Windows host with PowerShell available.
+
+#### Steps
+1. In the repository root, double-click `start-codexwebui.bat` or run it from `cmd`.
+2. Confirm it prints the local URL, fixed password `caonima123`, and creates `.codexwebui.pid`.
+3. Run `start-codexwebui.bat` again and confirm it reports an existing running process instead of starting duplicates.
+4. Run `stop-codexwebui.bat`.
+5. Confirm the process is terminated and `.codexwebui.pid` is removed.
+
+#### Expected Results
+- The start script launches the app on port `5900` with password `caonima123`.
+- Standard output and error are redirected to local log files.
+- Re-running the start script does not create duplicate server processes.
+- The stop script shuts down the matching Node process cleanly.
+
+#### Rollback/Cleanup
+- Delete `.codexapp-stdout.log` and `.codexapp-stderr.log` if they were created during the test.

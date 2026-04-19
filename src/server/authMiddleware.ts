@@ -24,61 +24,29 @@ function parseCookies(header: string | undefined): Record<string, string> {
   return cookies
 }
 
-function isLocalhostRemote(remote: string): boolean {
-  return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1'
-}
-
-function isLocalhostHost(host: string): boolean {
-  const normalized = host.toLowerCase()
-  return normalized.startsWith('localhost:') || normalized === 'localhost' || normalized.startsWith('127.0.0.1:')
-}
-
-function isIPv4Octet(value: string): boolean {
-  if (!/^\d{1,3}$/.test(value)) return false
-  const parsed = Number.parseInt(value, 10)
-  return parsed >= 0 && parsed <= 255
-}
-
-function isTrustedTailscaleIPv4(remote: string): boolean {
-  const normalized = remote.startsWith('::ffff:') ? remote.slice('::ffff:'.length) : remote
-  const parts = normalized.split('.')
-  if (parts.length !== 4 || !parts.every(isIPv4Octet)) {
-    return false
-  }
-
-  const first = Number.parseInt(parts[0] ?? '', 10)
-  const second = Number.parseInt(parts[1] ?? '', 10)
-  return first === 100 && second >= 64 && second <= 127
-}
-
-function isTrustedTailscaleIPv6(remote: string): boolean {
-  const normalized = remote.toLowerCase()
-  return normalized === 'fd7a:115c:a1e0::1' || normalized.startsWith('fd7a:115c:a1e0:')
-}
-
-function isTrustedTailscaleRemote(remote: string): boolean {
-  return isTrustedTailscaleIPv4(remote) || isTrustedTailscaleIPv6(remote)
-}
-
 function isAuthorizedByRequestLike(
-  remoteAddress: string | undefined,
-  hostHeader: string | undefined,
   cookieHeader: string | undefined,
   validTokens: Set<string>,
 ): boolean {
-  const remote = remoteAddress ?? ''
-  // SSH reverse tunnels terminate on loopback, so remoteAddress alone is not enough
-  // to prove this is a direct local browser request.
-  if (isLocalhostRemote(remote) && isLocalhostHost(hostHeader ?? '')) {
-    return true
-  }
-  if (isTrustedTailscaleRemote(remote)) {
-    return true
-  }
-
   const cookies = parseCookies(cookieHeader)
   const token = cookies[TOKEN_COOKIE]
   return Boolean(token && validTokens.has(token))
+}
+
+function shouldReturnAuthJson(req: Request): boolean {
+  if (req.path.startsWith('/codex-api/') || req.path.startsWith('/codex-local-')) {
+    return true
+  }
+
+  const acceptHeader = req.headers.accept?.toLowerCase() ?? ''
+  if (acceptHeader.includes('application/json')) {
+    return true
+  }
+
+  const fetchMode = typeof req.headers['sec-fetch-mode'] === 'string'
+    ? req.headers['sec-fetch-mode'].toLowerCase()
+    : ''
+  return fetchMode === 'cors' || fetchMode === 'same-origin'
 }
 
 const LOGIN_PAGE_HTML = `<!DOCTYPE html>
@@ -136,7 +104,7 @@ export function createAuthSession(password: string): AuthSession {
   const validTokens = new Set<string>()
 
   const middleware: RequestHandler = (req: Request, res: Response, next: NextFunction): void => {
-    if (isAuthorizedByRequestLike(req.socket.remoteAddress, req.headers.host, req.headers.cookie, validTokens)) {
+    if (isAuthorizedByRequestLike(req.headers.cookie, validTokens)) {
       next()
       return
     }
@@ -180,6 +148,14 @@ export function createAuthSession(password: string): AuthSession {
       }
     }
 
+    if (shouldReturnAuthJson(req)) {
+      res.status(401).json({
+        error: 'Authentication required',
+        code: 'auth_required',
+      })
+      return
+    }
+
     // No valid session — serve login page
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     res.status(200).send(LOGIN_PAGE_HTML)
@@ -188,7 +164,7 @@ export function createAuthSession(password: string): AuthSession {
   return {
     middleware,
     isRequestAuthorized: (req: IncomingMessage) => (
-      isAuthorizedByRequestLike(req.socket.remoteAddress, req.headers.host, req.headers.cookie, validTokens)
+      isAuthorizedByRequestLike(req.headers.cookie, validTokens)
     ),
   }
 }

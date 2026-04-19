@@ -271,6 +271,20 @@
                   >{{ freeModeCustomKeySaving ? '...' : 'Save' }}</button>
                 </div>
               </div>
+              <div class="sidebar-settings-row sidebar-settings-row--input" :title="SETTINGS_HELP.reloadBackendConfig">
+                <div class="sidebar-settings-provider-info">
+                  <span class="sidebar-settings-label">Backend config</span>
+                  <button
+                    class="sidebar-settings-key-save"
+                    type="button"
+                    :disabled="isBackendConfigReloading"
+                    @click="onReloadBackendConfig"
+                  >{{ isBackendConfigReloading ? 'Reloading backend…' : 'Reload backend config' }}</button>
+                </div>
+                <p class="sidebar-settings-provider-note">{{ backendConfigReloadHint }}</p>
+                <p v-if="backendConfigReloadMessage" class="sidebar-settings-provider-status is-success">{{ backendConfigReloadMessage }}</p>
+                <p v-if="backendConfigReloadError" class="sidebar-settings-provider-status is-error">{{ backendConfigReloadError }}</p>
+              </div>
               <div class="sidebar-settings-row sidebar-settings-row--select" :title="SETTINGS_HELP.dictationLanguage">
                 <span class="sidebar-settings-label">Dictation language</span>
                 <ComposerDropdown
@@ -735,6 +749,7 @@ import {
   listLocalDirectories,
   openProjectRoot,
   removeAccount,
+  reloadBackendConfig,
   refreshAccountsFromAuth,
   searchThreads,
   switchAccount,
@@ -763,6 +778,7 @@ const SETTINGS_HELP = {
 
   githubTrendingProjects: 'Show or hide GitHub trending project cards on the new thread screen.',
   dictationLanguage: 'Choose transcription language or keep auto-detect.',
+  reloadBackendConfig: 'Restart the internal app-server and re-read the latest backend configuration.',
 } as const
 
 type ChatWidthMode = 'standard' | 'wide' | 'extra-wide'
@@ -1029,6 +1045,9 @@ const freeModeCustomKeySaving = ref(false)
 const selectedProvider = ref<'codex' | 'openrouter' | 'custom'>('codex')
 const customEndpointUrl = ref('')
 const customEndpointKey = ref('')
+const isBackendConfigReloading = ref(false)
+const backendConfigReloadMessage = ref('')
+const backendConfigReloadError = ref('')
 const isTelegramConfigOpen = ref(false)
 const telegramBotTokenDraft = ref('')
 const telegramAllowedUserIdsDraft = ref('')
@@ -1295,6 +1314,11 @@ const existingFolderDisplayEntries = computed(() => {
   }
   return entries
 })
+const backendConfigReloadHint = computed(() => (
+  selectedProvider.value === 'codex'
+    ? 'Reloads the internal app-server and re-reads ~/.codex/config.toml.'
+    : 'Current provider selection may override ~/.codex/config.toml provider settings.'
+))
 const existingFolderFilteredEntries = computed(() => {
   const filter = existingFolderFilter.value.trim().toLowerCase()
   if (!filter) return existingFolderDisplayEntries.value
@@ -2662,6 +2686,26 @@ async function saveCustomEndpoint(): Promise<void> {
   }
 }
 
+async function onReloadBackendConfig(): Promise<void> {
+  if (isBackendConfigReloading.value) return
+  isBackendConfigReloading.value = true
+  backendConfigReloadMessage.value = ''
+  backendConfigReloadError.value = ''
+  try {
+    const result = await reloadBackendConfig()
+    await loadFreeModeStatus()
+    await refreshAll({ includeSelectedThreadMessages: false })
+    await loadAccountsState({ silent: true })
+    backendConfigReloadMessage.value = result.overrideActive && result.providerMode !== 'codex'
+      ? 'Backend reloaded, but the current provider selection still overrides ~/.codex/config.toml.'
+      : 'Backend config reloaded.'
+  } catch (error) {
+    backendConfigReloadError.value = error instanceof Error ? error.message : 'Failed to reload backend config'
+  } finally {
+    isBackendConfigReloading.value = false
+  }
+}
+
 async function saveFreeModeCustomKey(): Promise<void> {
   if (freeModeCustomKeySaving.value) return
   freeModeCustomKeySaving.value = true
@@ -3783,6 +3827,22 @@ async function loadWorktreeBranches(sourceCwd: string): Promise<void> {
   @apply text-xs text-blue-600 hover:text-blue-700 underline shrink-0;
 }
 
+.sidebar-settings-provider-note {
+  @apply text-[11px] leading-5 text-zinc-500;
+}
+
+.sidebar-settings-provider-status {
+  @apply rounded-md px-2 py-1.5 text-xs;
+}
+
+.sidebar-settings-provider-status.is-success {
+  @apply bg-emerald-50 text-emerald-700;
+}
+
+.sidebar-settings-provider-status.is-error {
+  @apply bg-rose-50 text-rose-700;
+}
+
 :root.dark .sidebar-settings-provider-select {
   @apply border-zinc-600 bg-zinc-800 text-zinc-200;
 }
@@ -3793,6 +3853,18 @@ async function loadWorktreeBranches(sourceCwd: string): Promise<void> {
 
 :root.dark .sidebar-settings-provider-link {
   @apply text-blue-400 hover:text-blue-300;
+}
+
+:root.dark .sidebar-settings-provider-note {
+  @apply text-zinc-400;
+}
+
+:root.dark .sidebar-settings-provider-status.is-success {
+  @apply bg-emerald-950/40 text-emerald-300;
+}
+
+:root.dark .sidebar-settings-provider-status.is-error {
+  @apply bg-rose-950/40 text-rose-300;
 }
 
 :root.dark .sidebar-settings-key-input {

@@ -27,6 +27,17 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null
 }
 
+function handleUnauthorizedResponse(response: Response, payload: unknown): void {
+  if (typeof window === 'undefined' || response.status !== 401) return
+  const record = asRecord(payload)
+  const code = typeof record?.code === 'string' ? record.code : ''
+  const error = typeof record?.error === 'string' ? record.error.toLowerCase() : ''
+  const message = typeof record?.message === 'string' ? record.message.toLowerCase() : ''
+  if (code === 'auth_required' || error.includes('auth') || message.includes('auth')) {
+    window.location.reload()
+  }
+}
+
 export async function rpcCall<T>(method: string, params?: unknown): Promise<T> {
   const body: RpcRequestBody = { method, params: params ?? null }
 
@@ -52,6 +63,8 @@ export async function rpcCall<T>(method: string, params?: unknown): Promise<T> {
   } catch {
     payload = null
   }
+
+  handleUnauthorizedResponse(response, payload)
 
   if (!response.ok) {
     throw new CodexApiError(
@@ -85,6 +98,8 @@ export async function fetchRpcMethodCatalog(): Promise<string[]> {
     payload = null
   }
 
+  handleUnauthorizedResponse(response, payload)
+
   if (!response.ok) {
     throw new CodexApiError(
       extractErrorMessage(payload, `Method catalog failed with HTTP ${response.status}`),
@@ -109,6 +124,8 @@ export async function fetchRpcNotificationCatalog(): Promise<string[]> {
   } catch {
     payload = null
   }
+
+  handleUnauthorizedResponse(response, payload)
 
   if (!response.ok) {
     throw new CodexApiError(
@@ -323,6 +340,8 @@ export async function respondServerRequest(body: ServerRequestReplyBody): Promis
     payload = null
   }
 
+  handleUnauthorizedResponse(response, payload)
+
   if (!response.ok) {
     throw new CodexApiError(
       extractErrorMessage(payload, `Server request reply failed with HTTP ${response.status}`),
@@ -344,6 +363,8 @@ export async function fetchPendingServerRequests(): Promise<unknown[]> {
   } catch {
     payload = null
   }
+
+  handleUnauthorizedResponse(response, payload)
 
   if (!response.ok) {
     throw new CodexApiError(

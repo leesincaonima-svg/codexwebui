@@ -2858,6 +2858,7 @@ export function createCodexBridgeMiddleware(): CodexBridgeMiddleware {
   const { appServer, methodCatalog, telegramBridge } = getSharedBridgeState()
   let threadSearchIndex: ThreadSearchIndex | null = null
   let threadSearchIndexPromise: Promise<ThreadSearchIndex> | null = null
+  const statePath = join(getCodexHomeDir(), FREE_MODE_STATE_FILE)
 
   async function getThreadSearchIndex(): Promise<ThreadSearchIndex> {
     if (threadSearchIndex) return threadSearchIndex
@@ -2873,6 +2874,15 @@ export function createCodexBridgeMiddleware(): CodexBridgeMiddleware {
     }
     return threadSearchIndexPromise
   }
+
+  function readFreeModeState(): FreeModeState {
+    try {
+      return JSON.parse(readFileSync(statePath, 'utf8')) as FreeModeState
+    } catch {
+      return { enabled: false, apiKey: null, model: FREE_MODE_DEFAULT_MODEL }
+    }
+  }
+
   void initializeSkillsSyncOnStartup(appServer)
   void readTelegramBridgeConfig()
     .then((config) => {
@@ -2891,17 +2901,36 @@ export function createCodexBridgeMiddleware(): CodexBridgeMiddleware {
       }
 
       const url = new URL(req.url, 'http://localhost')
-      if (url.pathname.startsWith('/codex-api/free-mode')) {
-        const statePath = join(getCodexHomeDir(), FREE_MODE_STATE_FILE)
-
-        function readFreeModeState(): FreeModeState {
-          try {
-            return JSON.parse(readFileSync(statePath, 'utf8')) as FreeModeState
-          } catch {
-            return { enabled: false, apiKey: null, model: FREE_MODE_DEFAULT_MODEL }
-          }
+      if (req.method === 'POST' && url.pathname === '/codex-api/backend/reload') {
+        try {
+          const freeModeState = readFreeModeState()
+          threadSearchIndex = null
+          threadSearchIndexPromise = null
+          appServer.dispose()
+          const configPayload = asRecord(await appServer.rpc('config/read', {}))
+          const config = asRecord(configPayload?.config)
+          const activeModelProvider = typeof config?.model_provider === 'string'
+            ? config.model_provider
+            : null
+          const providerMode: 'codex' | 'openrouter' | 'custom' = freeModeState.enabled
+            ? (freeModeState.provider === 'custom' ? 'custom' : 'openrouter')
+            : 'codex'
+          setJson(res, 200, {
+            data: {
+              ok: true,
+              providerMode,
+              overrideActive: Boolean(freeModeState.enabled),
+              activeModelProvider,
+              customBaseUrl: providerMode === 'custom' ? freeModeState.customBaseUrl ?? null : null,
+            },
+          })
+        } catch (error) {
+          setJson(res, 500, { error: getErrorMessage(error, 'Failed to reload backend config') })
         }
+        return
+      }
 
+      if (url.pathname.startsWith('/codex-api/free-mode')) {
         if (req.method === 'POST' && url.pathname === '/codex-api/free-mode') {
           try {
             const body = await readJsonBody(req) as Record<string, unknown> | null
