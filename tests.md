@@ -19,6 +19,31 @@ This file tracks manual regression and feature verification steps.
 #### Rollback/Cleanup
 - <cleanup action, if any>
 
+### Feature: Existing folder picker supports absolute path jump
+
+#### Prerequisites
+- App is running from this repository.
+- Home/new-thread screen is open.
+- At least one existing local folder outside the currently selected project path is available, for example `D:\work\dev_work\aj\anjian`.
+
+#### Steps
+1. Open the home/new-thread screen.
+2. Click `Select folder`.
+3. In the folder picker, find the new path input under `Jump to path`.
+4. Paste an absolute folder path such as `D:\work\dev_work\aj\anjian`.
+5. Click `Browse` and confirm the picker loads that folder.
+6. Click `Open` and confirm the folder becomes the selected project on the home screen.
+7. Re-open `Select folder`, paste a different absolute path on another drive if available, and press `Enter`.
+
+#### Expected Results
+- The folder picker accepts pasted absolute paths directly.
+- `Browse` jumps the picker to the requested folder without requiring repeated `..` navigation.
+- `Open` adds the folder as a project root and selects it immediately.
+- Pressing `Enter` in the path input triggers browsing for the pasted path.
+
+#### Rollback/Cleanup
+- Remove the test project from workspace roots if it was added only for verification.
+
 ### Feature: Telegram bot token stored in dedicated global file
 
 #### Prerequisites

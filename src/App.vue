@@ -437,6 +437,35 @@
                       Cancel
                     </button>
                   </div>
+                  <p class="new-thread-open-folder-label">Jump to path</p>
+                  <div class="new-thread-open-folder-jump">
+                    <input
+                      v-model="existingFolderPathDraft"
+                      class="new-thread-open-folder-path-input"
+                      type="text"
+                      placeholder="Paste absolute path like D:\work\project"
+                      :disabled="isExistingFolderLoading || isOpeningExistingFolder"
+                      @input="onExistingFolderPathInput"
+                      @keydown.enter.prevent="onBrowseExistingFolderPath"
+                    />
+                    <button
+                      class="new-thread-folder-action"
+                      type="button"
+                      :disabled="isExistingFolderLoading || isOpeningExistingFolder || !existingFolderPathDraft.trim()"
+                      @click="onBrowseExistingFolderPath"
+                    >
+                      {{ isExistingFolderLoading ? 'Browsing…' : 'Browse' }}
+                    </button>
+                    <button
+                      class="new-thread-folder-action new-thread-folder-action-primary"
+                      type="button"
+                      :disabled="isExistingFolderLoading || isOpeningExistingFolder || !existingFolderPathDraft.trim()"
+                      @click="onOpenExistingFolderPath"
+                    >
+                      {{ isOpeningExistingFolder ? 'Opening…' : 'Open' }}
+                    </button>
+                  </div>
+                  <p class="new-thread-open-folder-help">Paste any absolute folder path to jump directly.</p>
                   <p class="new-thread-open-folder-label">Current folder</p>
                   <div class="new-thread-open-folder-current">
                     <p class="new-thread-open-folder-path" :title="existingFolderBrowsePath || 'Unavailable'">
@@ -1059,6 +1088,7 @@ const createFolderError = ref('')
 const isCreatingFolder = ref(false)
 const isExistingFolderPickerOpen = ref(false)
 const existingFolderBrowsePath = ref('')
+const existingFolderPathDraft = ref('')
 const existingFolderParentPath = ref('')
 const existingFolderEntries = ref<LocalDirectoryEntry[]>([])
 const existingFolderError = ref('')
@@ -2152,6 +2182,7 @@ async function onOpenExistingFolder(): Promise<void> {
   isCreateFolderOpen.value = false
   isExistingFolderPickerOpen.value = true
   existingFolderFilter.value = ''
+  existingFolderPathDraft.value = normalizePathForUi(startPath).trim()
   await loadExistingFolderListing(startPath)
 }
 
@@ -2180,6 +2211,31 @@ function onRetryExistingFolderBrowse(): void {
   const currentPath = existingFolderBrowsePath.value.trim()
   if (!isExistingFolderPickerOpen.value || !currentPath || isExistingFolderLoading.value) return
   void loadExistingFolderListing(currentPath)
+}
+
+function onExistingFolderPathInput(): void {
+  existingFolderError.value = ''
+}
+
+async function onBrowseExistingFolderPath(): Promise<void> {
+  if (isExistingFolderLoading.value || isOpeningExistingFolder.value) return
+  const targetPath = normalizeAbsolutePath(existingFolderPathDraft.value)
+  if (!targetPath) {
+    existingFolderError.value = 'Enter an absolute folder path.'
+    return
+  }
+  existingFolderFilter.value = ''
+  await loadExistingFolderListing(targetPath)
+}
+
+async function onOpenExistingFolderPath(): Promise<void> {
+  if (isExistingFolderLoading.value || isOpeningExistingFolder.value) return
+  const targetPath = normalizeAbsolutePath(existingFolderPathDraft.value)
+  if (!targetPath) {
+    existingFolderError.value = 'Enter an absolute folder path.'
+    return
+  }
+  await onConfirmExistingFolder(targetPath)
 }
 
 async function onConfirmExistingFolder(path = existingFolderBrowsePath.value): Promise<void> {
@@ -2364,7 +2420,9 @@ async function loadWorkspaceRootOptionsState(): Promise<void> {
 
 async function loadExistingFolderListing(path: string): Promise<void> {
   const requestId = ++existingFolderBrowseRequestId
-  existingFolderBrowsePath.value = normalizePathForUi(path).trim()
+  const normalizedRequestedPath = normalizePathForUi(path).trim()
+  existingFolderBrowsePath.value = normalizedRequestedPath
+  existingFolderPathDraft.value = normalizedRequestedPath
   existingFolderError.value = ''
   isExistingFolderLoading.value = true
 
@@ -2372,6 +2430,7 @@ async function loadExistingFolderListing(path: string): Promise<void> {
     const listing = await listLocalDirectories(path, { showHidden: showHiddenFolders.value })
     if (requestId !== existingFolderBrowseRequestId) return
     existingFolderBrowsePath.value = listing.path
+    existingFolderPathDraft.value = listing.path
     existingFolderParentPath.value = listing.parentPath
     existingFolderEntries.value = listing.entries
   } catch (error) {
@@ -3328,6 +3387,18 @@ async function loadWorktreeBranches(sourceCwd: string): Promise<void> {
 
 .new-thread-open-folder-label {
   @apply m-0 text-xs font-medium uppercase tracking-wide text-zinc-500;
+}
+
+.new-thread-open-folder-jump {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.new-thread-open-folder-path-input {
+  @apply w-full min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-zinc-400;
+}
+
+.new-thread-open-folder-help {
+  @apply m-0 text-xs text-zinc-500;
 }
 
 .new-thread-open-folder-current {
